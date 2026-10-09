@@ -30,7 +30,7 @@ export const COMMUNITY_DIAGNOSTICS = false;
 // matchMedia reading off a real device. Set it back to FALSE before any public
 // build: that one line removes the probe from the script and the onMessage prop
 // from the WebView, leaving the configuration exactly as .62 shipped it.
-export const ACADEMY_DIAGNOSTICS = true;
+export const ACADEMY_DIAGNOSTICS = false;
 // Community uses Azure AD B2C — separate from Academy's Skilljar SSO
 export const COMMUNITY_AUTH_URL = 'https://community.board.com/entry/signin?target=https%3A%2F%2Fcommunity.board.com%2F';
 // Community employee login uses Azure AD SAML (Boardway/corporate SSO)

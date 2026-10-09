@@ -52,7 +52,7 @@ Android-specific commits are ever added independently.
 
 ## Versioning
 
-`app.json`'s `version` field (currently `2.116621.61`) is used as both iOS's
+`app.json`'s `version` field (currently `2.116621.64`) is used as both iOS's
 `CFBundleShortVersionString` and Android's `versionName`. **Apple rejects any new binary
 upload whose version is not strictly higher than the last *approved* App Store version**
 — bump this before every new production build, even TestFlight-only ones. Android's
@@ -1400,6 +1400,46 @@ is what this file's own rule asks for when a diagnosis rests on something outsid
 true does nothing on its own" — written in `.46` and true until this build. It now has a
 consumer, so that note was corrected in the same commit rather than left to mislead the next
 reader.
+
+Version `2.116621.64` turns the `.63` probe off. **Two lines: `ACADEMY_DIAGNOSTICS = false` and
+the version bump.** No other file touched, no code added or removed.
+
+This is the **first shippable build since `.62`** — `.63` carried the `matchMedia` probe and was
+explicitly not for public release.
+
+**What switching the flag actually removes**, both halves of it:
+
+- the gated interpolation `${ACADEMY_DIAGNOSTICS ? ACADEMY_MQ_PROBE : ''}` yields an empty
+  string, so `ACADEMY_MQ_PROBE` is not in the injected script at all — confirmed by searching
+  the emitted string for `bcMqPayload`, which is absent;
+- `onMessage={ACADEMY_DIAGNOSTICS ? handleMessage : undefined}` passes `undefined`, so the
+  WebView gets no `onMessage` prop and no bridge consumer. This is why `.63` gated the prop as
+  well as the script: switching off only the injected half would have left a consumer wired up
+  in production.
+
+`ACADEMY_MQ_PROBE` and `handleMessage` remain in the source, unreferenced at runtime. That is
+deliberate — the reading may need taking again, and re-enabling is still one line.
+
+**Verified, with both scripts extracted from the file rather than retyped:**
+
+- `ACADEMY_INJECT_BEFORE` **byte-identical to `.62`** at 8,640 chars.
+- `ACADEMY_INJECT_MAIN` is **`.62` plus exactly one newline** — the blank line the `.63` splice
+  left behind. Proven by character-level comparison against `98f0ab6`, not by length.
+- `node --check` passes on both emitted scripts; no unresolved `${...}` in either.
+- Typecheck unchanged at 7 errors. rAF loops 3, `MutationObserver`s 3,
+  `fixHeaderOverlap`'s `.dd-menu` guard present, `ddStyle` still the single open rule.
+- `COMMUNITY_DIAGNOSTICS` is `false`, and `community.tsx` gates it in **both** places — the
+  `onMessage` handler early-returns at line 141 and the injected interpolation at line 431
+  yields an empty string. **No debug UI reaches a user on either tab.**
+
+**The probe reading was never taken.** `.63` was committed but, as far as this file records, not
+built or run on a device, so the hover/pointer values are still unknown and every conclusion
+that depended on them is still open — in particular whether any hover-gated CSS can work in this
+WebView. Turning the flag off does not answer it; it only makes a shippable build available. If
+the reading is still wanted, `.63` is the build to run, or flip this flag again.
+
+**Also corrected**: the Versioning section above still read "currently `2.116621.61`", stale
+through `.62` and `.63`.
 
 **Android**: Not yet public. App created in Play Console (org: "Equinox Agents", to be
 transferred to Board later, same as the Apple Developer account). Internal testing track
